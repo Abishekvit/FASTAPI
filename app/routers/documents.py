@@ -13,8 +13,6 @@ import hashlib, re, pymupdf,math
 from google import genai
 from google.genai import types
 
-from sqlalchemy import and_, or_
-
 def get_client():
     return genai.Client(api_key=settings.gemini_api_key)
 
@@ -97,24 +95,22 @@ def search(body: schemas.ProjectSearch, db: Session = Depends(get_db),
     return [rows[i] for i in top]
 
 @router.post("/rag", response_model=schemas.RAGResponse)
-def search(body: schemas.ProjectSearch, db: Session = Depends(get_db), current_user=Depends(oauth2.get_current_user), client = Depends(get_client)):
-    
+def search(body: schemas.ProjectSearch, db: Session = Depends(get_db),
+           current_user=Depends(oauth2.get_current_user),
+           client = Depends(get_client)):
     if not body.query.strip():
         raise HTTPException(status_code=400, detail="Query cannot be empty")
-    
     C, D = models.Chunk, models.Document
-
     qv = embed_texts([body.query], "RETRIEVAL_QUERY")[0]
-    
     tsq = func.websearch_to_tsquery("english", " or ".join(body.query.split()))
     base = db.query(C.id).join(D, D.id == C.document_id).filter(D.owner_id == current_user.id)
     N = base.count()
     vec_ids = [r.id for r in base.filter(C.embedding.isnot(None))
                .order_by(C.embedding.cosine_distance(qv)).limit(20)]
-    
-    
+    df = base.filter(C.search_tsv.op("@@")(tsq)).count()
+    idf = math.log(1 + (N - df + 0.5) / (df + 0.5))
     fts_ids = [r.id for r in base.filter(C.search_tsv.op("@@")(tsq))
-               .order_by((func.ts_rank_cd(C.search_tsv, tsq)).desc()).limit(20)]
+               .order_by((func.ts_rank_cd(C.search_tsv, tsq) * idf).desc()).limit(20)]
     
     # Reciprocal Rank Fusion
     scores = {}
@@ -123,21 +119,7 @@ def search(body: schemas.ProjectSearch, db: Session = Depends(get_db), current_u
             scores[cid] = scores.get(cid, 0) + w / (60 + rank)
     top = sorted(scores, key=scores.get, reverse=True)[:body.limit]
     rows = {c.id: c for c in db.query(C).filter(C.id.in_(top))}
-    anchors = [rows[i] for i in top if i in rows]
-    window = 2
-    filters = [
-        and_(
-            C.document_id == a.document_id,
-            C.chunk_index.between(max(0, a.chunk_index - window), a.chunk_index + window)
-        )
-        for a in anchors
-    ]
-    nearby = (
-        db.query(C)
-        .filter(or_(*filters))
-        .order_by(C.document_id, C.chunk_index)
-        .all()
-    ) if filters else []
+    chunks = [rows[i] for i in top]
 
     # -------- RAG GENERATION STARTS HERE --------
 
