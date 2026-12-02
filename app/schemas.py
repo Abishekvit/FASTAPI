@@ -107,3 +107,5 @@ class RAGResponse(BaseModel):
     answer : str
     chunks: list[ChunkOut]
     model_config = ConfigDict(from_attributes=True)
+
+

@@ -27,3 +27,13 @@ def split_text(text: str, size: int = 800, overlap: int = 120) -> list[str]:
     chunks = [c.strip() for c in rec(text, seps) if c.strip()]
     return [(chunks[i - 1][-overlap:] + " " + c) if i and overlap else c
             for i, c in enumerate(chunks)]
+import re
+
+def split_sentences(text: str) -> list[str]:
+    # Splits text into sentences while avoiding common abbreviation false positives.
+    # Normalize whitespace
+    text = re.sub(r'\s+', ' ', text).strip()
+    # Split on sentence-ending punctuation followed by whitespace and an uppercase letter/quote
+    sentence_endings = re.compile(r'(?<!\w\.\w.)(?<![A-Z][a-z]\.)(?<=\.|\?|\!)\s+(?=[A-Z"\'])')
+    sentences = sentence_endings.split(text)
+    return [s.strip() for s in sentences if s.strip()]

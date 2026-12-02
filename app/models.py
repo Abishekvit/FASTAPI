@@ -116,3 +116,4 @@ class Chunk(Base):
               postgresql_ops={"embedding": "vector_cosine_ops"}),
         Index("ix_chunks_tsv", "search_tsv", postgresql_using="gin"),
     )
+
