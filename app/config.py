@@ -2,10 +2,7 @@
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
-<<<<<<< HEAD
     test_gemini_api_key : str
-=======
->>>>>>> origin/main
     gemini_api_key : str
     database_hostname : str
     database_password : str
