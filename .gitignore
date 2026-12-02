@@ -1,6 +1,10 @@
 .venv
 .postman
 __pycache__
+<<<<<<< HEAD
 .env
 docker-compose-dev.yml
 docker-compose-prod.yml
+=======
+.env
+>>>>>>> origin/main
