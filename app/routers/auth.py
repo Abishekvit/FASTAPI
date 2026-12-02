@@ -27,5 +27,9 @@ def login(user_credentials : OAuth2PasswordRequestForm = Depends(),db : Session 
 
     access_token = oauth2.create_access_token(data={"user_id":user.id})
     #here we are creating token
+<<<<<<< HEAD
+    return {"access_token":access_token,"token_type":"bearer"}
+=======
     return {"token":access_token,"token_type":"bearer"}
+>>>>>>> origin/main
     #bearer is a type of token which is used to access the protected routes, it is a type of access token

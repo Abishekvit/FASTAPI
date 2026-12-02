@@ -106,4 +106,10 @@ class DocumentUploadOut(BaseModel):
 class RAGResponse(BaseModel):
     answer : str
     chunks: list[ChunkOut]
+<<<<<<< HEAD
     model_config = ConfigDict(from_attributes=True)
+
+
+=======
+    model_config = ConfigDict(from_attributes=True)
+>>>>>>> origin/main
